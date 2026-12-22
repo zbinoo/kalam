@@ -1,0 +1,18 @@
+{
+  "name": "كلام — فصل الصوت على الموسيقى",
+  "short_name": "كلام",
+  "description": "فرّق الصوت على الموسيقى، كولشي فالتيليفون، بلا أنترنت.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08090d",
+  "theme_color": "#08090d",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

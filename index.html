@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="فصل الصوت على الموسيقى، كولشي فالتيليفون ديالك، بلا أنترنت.">
+<title>كلام — فصل الصوت على الموسيقى</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M3 12h2m3 0h0M9.5 7v10M13 4v16M16.5 9v6M20 11v2" /></svg>
+      </span>
+      <div class="brand-txt">
+        <h1>كلام</h1>
+        <p>فصل الصوت على الموسيقى · كولشي فالتيليفون</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. pick a file -->
+    <section class="card drop" id="dropZone">
+      <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" hidden>
+      <div class="drop-inner">
+        <span class="drop-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></svg>
+        </span>
+        <p class="drop-title">زيد أغنية من التيليفون</p>
+        <p class="drop-sub">MP3 · WAV · M4A · OGG — الملف كيبقى ف الجهاز، ما كيتصيفطش لأي بلاصة.</p>
+        <button class="btn primary" id="pickBtn" type="button">ختار ملف</button>
+        <ul class="feats">
+          <li>الصوت بوحدو ولا الموسيقى بوحدها</li>
+          <li>سريع ولا AI</li>
+          <li>EQ · صدى · سرعة · تصدير</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 2. the loaded track -->
+    <section class="card track" id="trackCard" hidden>
+      <div class="track-head">
+        <div class="track-meta">
+          <p class="track-name" id="trackName">—</p>
+          <p class="track-sub"><span id="trackDur">0:00</span> · <span id="trackInfo">ستيريو</span></p>
+        </div>
+        <button class="btn ghost sm" id="changeBtn" type="button">بدّل</button>
+      </div>
+
+      <canvas id="wave" class="wave" aria-label="موجة الأغنية"></canvas>
+
+      <div class="transport">
+        <button class="play" id="playBtn" type="button" aria-label="تشغيل">
+          <svg viewBox="0 0 24 24" class="ic-play"><path d="M8 5.5v13l11-6.5z"/></svg>
+          <svg viewBox="0 0 24 24" class="ic-pause"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
+        </button>
+        <span class="times" dir="ltr">
+          <span class="time" id="tPos">0:00</span>
+          <span class="time-sep">/</span>
+          <span class="time dim" id="tDur">0:00</span>
+        </span>
+        <span class="spacer"></span>
+        <span class="chip" id="rateChip">×1.00</span>
+      </div>
+    </section>
+
+
+    <!-- 3. engine -->
+    <section class="card" id="engineCard" hidden>
+      <h2 class="card-title">المحرك <span class="fr">Engine</span></h2>
+      <div class="engines" role="group" aria-label="طريقة الفصل">
+        <button class="engine active" data-engine="fast" type="button">
+          <b>سريع</b><small>فوري · بلا تحميل</small>
+        </button>
+        <button class="engine" data-engine="ai" type="button">
+          <b>AI</b><small>Spleeter · 52 MB</small>
+        </button>
+      </div>
+      <p class="ctl-note" id="engineNote">السريع كيخدم فورا بلا أنترنت، ولكن كيحيّد غير اللي فالوسط.</p>
+
+      <div id="aiPanel" hidden>
+        <div id="aiIdle">
+          <p class="ctl-note">وضع AI كيحمل موديل <span class="fr">Spleeter</span> مرة وحدة (52 ميغا) وكيفصل الصوت والموسيقى بجوج. الملف ديالك كيبقى فالجهاز، ما كيتصيفطش.</p>
+          <button class="btn ghost wide" id="aiDownloadBtn" type="button">حمّل الموديل (52 ميغا)</button>
+          <p class="ctl-note warn" id="aiErr" hidden></p>
+        </div>
+        <div id="aiBusy" hidden>
+          <div class="bar"><i id="aiBar"></i></div>
+          <p class="ctl-note" id="aiBusyTxt">…</p>
+          <button class="btn ghost sm" id="aiCancelBtn" type="button">وقف</button>
+        </div>
+        <div id="aiReady" hidden>
+          <button class="btn primary wide" id="aiRunBtn" type="button">فصل الأغنية بـ AI</button>
+          <p class="ctl-note">على تيليفون متوسط: شي 2 حتى 6 دقايق لأغنية 4 دقايق. خليه فالشارج و فـ WiFi.</p>
+        </div>
+        <div id="aiDone" hidden>
+          <p class="done-line"><span class="dot-ok"></span><span id="aiDoneTxt">AI واجد</span></p>
+          <button class="btn ghost sm" id="aiAgainBtn" type="button">عاود الفصل</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. what to listen to -->
+    <section class="card" id="modeCard" hidden>
+      <h2 class="card-title">شنو بغيتي تسمع؟</h2>
+      <div class="modes" role="group" aria-label="نمط السماع">
+        <button class="mode" data-mode="original" type="button">الأصلية</button>
+        <button class="mode active" data-mode="music" type="button">الموسيقى</button>
+        <button class="mode" data-mode="vocals" type="button">الصوت</button>
+        <button class="mode" data-mode="both" type="button">بجوج</button>
+      </div>
+    </section>
+
+    <!-- 5. mix -->
+    <section class="card" id="mixCard" hidden>
+      <h2 class="card-title">الخلط <span class="fr">Mix</span></h2>
+
+      <div class="ctl">
+        <div class="ctl-head"><label for="center">إلغاء الوسط <span class="fr">Center</span></label><output id="centerVal">100%</output></div>
+        <input type="range" id="center" min="0" max="1" step="0.01" value="1">
+        <p class="ctl-note">100% = كتحيد الصوت اللي فالوسط كامل. 0% = الأغنية كيف ما هي.</p>
+      </div>
+
+      <div class="ctl">
+        <div class="ctl-head"><label for="musicVol">حجم الموسيقى</label><output id="musicVolVal">100%</output></div>
+        <input type="range" id="musicVol" min="0" max="1" step="0.01" value="1">
+      </div>
+
+      <div class="ctl">
+        <div class="ctl-head"><label for="voxVol">حجم الصوت</label><output id="voxVolVal">100%</output></div>
+        <input type="range" id="voxVol" min="0" max="1" step="0.01" value="1">
+      </div>
+    </section>
+
+    <!-- 6. tools -->
+    <section class="card" id="toolsCard" hidden>
+      <h2 class="card-title">الأدوات <span class="fr">Tools</span></h2>
+
+      <p class="group-label">إيكولايزر <span class="fr">EQ</span></p>
+      <div class="ctl tight">
+        <div class="ctl-head"><label for="eqLow">Graves · الباص</label><output id="eqLowVal">0 dB</output></div>
+        <input type="range" id="eqLow" min="-12" max="12" step="1" value="0">
+      </div>
+      <div class="ctl tight">
+        <div class="ctl-head"><label for="eqMid">Médiums · الوسط</label><output id="eqMidVal">0 dB</output></div>
+        <input type="range" id="eqMid" min="-12" max="12" step="1" value="0">
+      </div>
+      <div class="ctl tight">
+        <div class="ctl-head"><label for="eqHigh">Aigus · العالي</label><output id="eqHighVal">0 dB</output></div>
+        <input type="range" id="eqHigh" min="-12" max="12" step="1" value="0">
+      </div>
+
+      <p class="group-label">المحيط والسرعة</p>
+      <div class="ctl">
+        <div class="ctl-head"><label for="reverb">Réverbération · صدى</label><output id="reverbVal">12%</output></div>
+        <input type="range" id="reverb" min="0" max="1" step="0.01" value="0.12">
+      </div>
+      <div class="ctl">
+        <div class="ctl-head"><label for="speed">Vitesse · السرعة</label><output id="speedVal">×1.00</output></div>
+        <input type="range" id="speed" min="0.5" max="1.5" step="0.05" value="1">
+        <p class="ctl-note">السرعة كتبدل حتى الطبقة (pitch) — ماشي time-stretch.</p>
+      </div>
+      <div class="ctl">
+        <div class="ctl-head"><label for="master">الصوت العام <span class="fr">Volume</span></label><output id="masterVal">90%</output></div>
+        <input type="range" id="master" min="0" max="1" step="0.01" value="0.9">
+      </div>
+
+      <button class="btn ghost wide" id="resetBtn" type="button">رجّع الإعدادات الأصلية</button>
+    </section>
+
+    <!-- 7. export -->
+    <section class="card" id="exportCard" hidden>
+      <h2 class="card-title">تصدير <span class="fr">Export</span></h2>
+      <p class="card-note">كتصدّر اللي كتسمع دابا (النمط + الإعدادات) بحال ملف <span class="fr">WAV</span> ف التيليفون ديالك.</p>
+      <button class="btn primary wide" id="exportBtn" type="button">تصدير WAV</button>
+      <p class="card-note dim" id="exportNote">WAV ماشي مضغوط: تقريباً 10 ميغا فالدقيقة.</p>
+    </section>
+
+    <!-- 8. honest notes -->
+    <details class="card info">
+      <summary>كيفاش كتخدم؟ و فوقاش ما كتخدمش؟</summary>
+      <div class="info-body">
+        <p>الطريقة ماشي ذكاء اصطناعي. هي <b>إلغاء الطور</b> (<span class="fr">phase cancellation</span>): فأغلب الأغاني الصوت كيكون فالوسط، والموسيقى موزّعة يمين ويسار. كناخدو الفرق بين القناتين، فالوسط كيتلغى وكتبقى الموسيقى. والقناة الوسطانية بوحدها كتعطينا الصوت.</p>
+        <p><b>كتخدم مزيان فـ:</b> أغاني ستوديو الصوت فيها مركّز فالوسط — بزاف من <span class="fr">pop</span> و<span class="fr">rap</span> و<span class="fr">rock</span> القديم.</p>
+        <p><b>ما كتخدمش مزيان فـ:</b> <span class="fr">live</span>، ريمكس، <span class="fr">duos</span>، وأغاني فيها صدى واسع ولا الصوت ماشي فالوسط — تما غادي تسمع بواقي.</p>
+        <p><b>ملاحظة:</b> «الصوت» بوحدو فيه حتى الكيك والباص والسنير اللي فالوسط، حيت كلشي فالوسط كيجي معاه. والموسيقى كيضعف فيها الباص — عوّضها بشوية فـ <span class="fr">EQ</span>.</p>
+        <p><b>وضع AI:</b> كيحمل موديل <span class="fr">Spleeter</span> (52 ميغا، مرة وحدة وكيبقى محفوظ) وكيدير فصل حقيقي: كيتعلم من الأغنية واشكل جزء صوت واشكل موسيقى. النتيجة أحسن بزاف من الطريقة السريعة، ولكن كتاخد وقت (دقايق) وكتحتاج ذاكرة فالتيليفون.</p>
+        <p>فالزوج الحالات الملف ما كيتصيفطش لأي سيرفر: كلشي كيتحسب فالجهاز ديالك.</p>
+      </div>
+    </details>
+
+    <p class="foot">كولشي كيتدار ف الجهاز ديالك · حتى شي ملف ما كيتصيفط</p>
+  </main>
+
+  <div class="busy" id="busy" hidden><span class="spinner"></span><span id="busyTxt">كنخدم…</span></div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<script src="audio-engine.js"></script>
+<script src="ai-separator.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
