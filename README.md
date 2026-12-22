@@ -49,6 +49,38 @@ Cross-Origin-Embedder-Policy: require-corp
 
 ---
 
+## الثيمات (Skins)
+
+11 ثيم كامل، ماشي غير ألوان: كل واحد عندو الخلفية ديالو، شكل الكروت (radius / blur / border)، الألوان، الخط العربي، وأيقونة الهيدر وزر التشغيل.
+
+| الثيم | الطابع | الخط | ملاحظات |
+|---|---|---|---|
+| **زجاج** (افتراضي) | frosted glass فاتح، monochrome | Cairo | blur 26px، زوايا كبيرة، أزرار pill |
+| ليل | بنفسجي/سماوي غامق | Reem Kufi | زجاج خفيف |
+| نهار | أبيض نقي فاتح | Cairo | بلا blur، حدود رقيقة |
+| بحر | أزرق/سماوي غامق | Cairo | زجاج أزرق، زر تشغيل مربع |
+| ورد | خمري غامق | Amiri | زوايا 24px، زر gradient |
+| غابة | أخضر مطفي | Reem Kufi | زوايا 12px، زر outlined |
+| رملة | ورقي دافي فاتح | Amiri | أسود/عنبر |
+| كثبان | سما فاتحة فوق رمل دافي | Cairo | شمس / دائرة عنبرية |
+| نجوم | أزرق-كحل بسماء نجوم | Reem Kufi | هلال / زجاج سماوي |
+| رمادي | أبيض شبه نقي، خط hairline | Cairo 200 | خطوط رقيقة / زر outlined |
+| صاخب | gradient قوي (وردي/بنفسجي/سماوي) | Cairo | برق / زر أبيض |
+
+- المبدل فالهيدر (الدائرة فاليسار)، وكيبان فيه preview صغير ديال كل ثيم.
+- الاختيار كيتسجل فـ `localStorage` (`kalam.theme`) وكيتطبق قبل أول paint — بلا flash.
+- «تلقائي» كيتبع `prefers-color-scheme` (فاتح ← نهار، غامق ← ليل).
+- الخطوط مربوطة فـ `fonts/` (Cairo, Amiri, Reem Kufi — SIL OFL) وكتخدم offline.
+- الـ `theme-color` كيتبدل مع كل ثيم، و`backdrop-filter` عندو fallback صلب إلا ما كانش مدعوم.
+
+### خلفية من التيليفون (wallpaper)
+
+- زر «خلفية من التيليفون» فوق الثيمات: كتختار صورة، كتصغر فـ canvas (max 1200×2200، JPEG 0.86) وكتتخزن فـ **IndexedDB** (`kalam-media` → `media` → `wallpaper`).
+- كتتطبق وراء الكروت مع scrim حسب الثيم (فاتح/غامق) باش يبقى النص مقروء فوق أي صورة.
+- نسخة صغيرة (72px، ~2KB) كتتخزن فـ `localStorage` باش الخلفية تبان قبل أول paint بلا flash، والنسخة الكاملة كتتحمّل من IndexedDB من بعد.
+- «رجّع» كترجع لخلفية الثيم وكتحيّد الصورة من الجوج.
+- كتخدم offline (الصورة محلية، والسيرفيس وركر ما عندو علاقة).
+
 ## الأدوات
 
 - **EQ**: Graves / Médiums / Aigus (±12 dB)
@@ -69,6 +101,7 @@ Cross-Origin-Embedder-Policy: require-corp
 | `audio-engine.js` | Web Audio: إلغاء الطور، EQ، reverb، السرعة، WAV |
 | `ai-separator.js` | STFT/ISTFT + ONNX Runtime Web + موديل Spleeter |
 | `sw.js` + `manifest.json` | PWA: كيخدم أوفلاين من بعد أول تحميل |
+| `fonts/*.woff2` | الخطوط العربية (Cairo / Amiri / Reem Kufi) |
 | `kalam-single.html` | نفس التطبيق فملف واحد |
 | `build_single.py` | كيعاود يصاوب الملف الواحد |
 

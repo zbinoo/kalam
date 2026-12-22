@@ -25,8 +25,37 @@
     engine: 'fast',
     stems: null,
     ai: { status: 'idle', bar: 0 },
-    aiCancel: false
+    aiCancel: false,
+    theme: 'glass',
+    wave: { play: 'rgba(167,139,250,.95)', rest: 'rgba(255,255,255,.15)' }
   };
+
+  var THEMES = [
+    { id: 'glass', name: 'زجاج', dot: '#3a3d44', meta: '#e9ebf0',
+      preview: 'linear-gradient(150deg,#f6f7f9 0%,#dfe2e9 55%,#eceef2 100%)' },
+    { id: 'dune', name: 'كثبان', dot: '#b06a3b', meta: '#eef1f4',
+      preview: 'linear-gradient(170deg,#cfe6f5 0%,#eaf3f8 42%,#f2e6d2 58%,#e2c8a4 100%)' },
+    { id: 'night', name: 'نجوم', dot: '#7dd3fc', meta: '#04060f',
+      preview: 'radial-gradient(60% 40% at 70% 15%,rgba(64,102,214,.55),transparent 70%),linear-gradient(160deg,#04060f 0%,#0b1730 60%,#1a2340 100%)' },
+    { id: 'grey', name: 'رمادي', dot: '#3a3c40', meta: '#f7f7f8',
+      preview: 'linear-gradient(160deg,#ffffff 0%,#f0f1f3 60%,#f7f7f9 100%)' },
+    { id: 'vivid', name: 'صاخب', dot: '#fde047', meta: '#170a2e',
+      preview: 'linear-gradient(150deg,#ff2d95 0%,#7c3aed 55%,#00d4ff 100%)' },
+    { id: 'midnight', name: 'ليل', dot: '#8b5cf6', meta: '#07080d',
+      preview: 'linear-gradient(150deg,#07080d 0%,#2a1f57 52%,#0a3b4a 100%)' },
+    { id: 'day', name: 'نهار', dot: '#6d28d9', meta: '#f4f5fa',
+      preview: 'linear-gradient(150deg,#ffffff 0%,#e7e3f7 55%,#dcecef 100%)' },
+    { id: 'ocean', name: 'بحر', dot: '#22d3ee', meta: '#03101a',
+      preview: 'linear-gradient(150deg,#03101a 0%,#0b4d67 55%,#06202c 100%)' },
+    { id: 'rose', name: 'ورد', dot: '#f472b6', meta: '#0f0510',
+      preview: 'linear-gradient(150deg,#12060f 0%,#5c2045 55%,#2c1335 100%)' },
+    { id: 'forest', name: 'غابة', dot: '#34d399', meta: '#04120b',
+      preview: 'linear-gradient(150deg,#04120b 0%,#14553d 55%,#0a2a1b 100%)' },
+    { id: 'sand', name: 'رملة', dot: '#b45309', meta: '#f7f1e6',
+      preview: 'linear-gradient(150deg,#faf4e9 0%,#e9d3ad 55%,#f2e8d6 100%)' }
+  ];
+  var AUTO_THEME = { id: 'auto', name: 'تلقائي', dot: '#8b5cf6', meta: '#07080d',
+    preview: 'linear-gradient(150deg,#0b0d16 0%,#3d2f72 42%,#cfcade 58%,#f4f5fa 100%)' };
 
   function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
   function fmtTime(s) {
@@ -111,7 +140,7 @@
     var prog = state.buffer ? position() / state.buffer.duration : 0;
     for (var i = 0; i < n; i++) {
       var amp = Math.max(0.018, peaks[i]) * (h * 0.46);
-      g.fillStyle = (i / n) <= prog ? 'rgba(167,139,250,0.95)' : 'rgba(255,255,255,0.15)';
+      g.fillStyle = (i / n) <= prog ? state.wave.play : state.wave.rest;
       g.fillRect(i * bw, h / 2 - amp, Math.max(1, bw * 0.66), amp * 2);
     }
   }
@@ -264,6 +293,227 @@
       b.classList.toggle('active', b.getAttribute('data-mode') === mode);
     });
     pushParams(false);
+  }
+
+  /* ---------------- custom wallpaper (photo from the phone) ---------------- */
+  var WALL_DB = 'kalam-media', WALL_STORE = 'media', WALL_KEY = 'wallpaper';
+  var wallUrl = null;
+
+  function idbOpen() {
+    return new Promise(function (res, rej) {
+      if (!window.indexedDB) { rej(new Error('no idb')); return; }
+      var r = indexedDB.open(WALL_DB, 1);
+      r.onupgradeneeded = function () {
+        var db = r.result;
+        if (!db.objectStoreNames.contains(WALL_STORE)) db.createObjectStore(WALL_STORE);
+      };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function idbPut(blob) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction(WALL_STORE, 'readwrite');
+        tx.objectStore(WALL_STORE).put(blob, WALL_KEY);
+        tx.oncomplete = function () { res(true); };
+        tx.onerror = function () { rej(tx.error); };
+      });
+    });
+  }
+  function idbGet() {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction(WALL_STORE, 'readonly');
+        var q = tx.objectStore(WALL_STORE).get(WALL_KEY);
+        q.onsuccess = function () { res(q.result || null); };
+        q.onerror = function () { rej(q.error); };
+      });
+    });
+  }
+  function idbDel() {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction(WALL_STORE, 'readwrite');
+        tx.objectStore(WALL_STORE).delete(WALL_KEY);
+        tx.oncomplete = function () { res(true); };
+        tx.onerror = function () { rej(tx.error); };
+      });
+    });
+  }
+
+  /* downscale on a canvas: full image for the wall, 72px preview for the first paint */
+  async function fileToWall(file) {
+    var bmp = null;
+    try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { bmp = null; }
+    if (!bmp) {
+      bmp = await new Promise(function (res, rej) {
+        var u = URL.createObjectURL(file);
+        var im = new Image();
+        im.onload = function () { URL.revokeObjectURL(u); res(im); };
+        im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('bad image')); };
+        im.src = u;
+      });
+    }
+    var w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight;
+    if (!w0 || !h0) throw new Error('empty image');
+    var k = Math.min(1, 1200 / w0, 2200 / h0);
+    var w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    var g = c.getContext('2d');
+    g.drawImage(bmp, 0, 0, w, h);
+    var blob = await new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.86); });
+    if (!blob) throw new Error('encode failed');
+    var tw = 72, th = Math.max(1, Math.round(tw * h / w));
+    var tc = document.createElement('canvas');
+    tc.width = tw; tc.height = th;
+    tc.getContext('2d').drawImage(bmp, 0, 0, tw, th);
+    return { blob: blob, tiny: tc.toDataURL('image/jpeg', 0.6) };
+  }
+
+  function paintWallUI(tiny) {
+    var on = document.documentElement.getAttribute('data-wall') === 'custom';
+    var thumb = $('#wallThumb'), label = $('#wallLabel'), reset = $('#wallResetBtn');
+    if (!thumb) return;
+    reset.hidden = !on;
+    if (on) {
+      var src = tiny || wallUrl;
+      if (src) { thumb.style.backgroundImage = 'url("' + src + '")'; thumb.innerHTML = ''; }
+      label.textContent = 'بدّل الخلفية';
+    } else {
+      thumb.style.backgroundImage = 'none';
+      thumb.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.4" cy="10" r="1.5"/><path d="M4 17.2l5-4.6 4 3.4 3-2.4 4 3.6"/></svg>';
+      label.textContent = 'خلفية من التيليفون';
+    }
+  }
+
+  function applyWall(blob, tiny) {
+    if (wallUrl) { try { URL.revokeObjectURL(wallUrl); } catch (e) {} }
+    wallUrl = URL.createObjectURL(blob);
+    document.documentElement.style.setProperty('--wall-custom', 'url("' + wallUrl + '")');
+    document.documentElement.setAttribute('data-wall', 'custom');
+    if (tiny) { try { localStorage.setItem('kalam.wall', tiny); } catch (e) {} }
+    paintWallUI(tiny);
+  }
+
+  function clearWall(silent) {
+    document.documentElement.removeAttribute('data-wall');
+    document.documentElement.style.removeProperty('--wall-custom');
+    if (wallUrl) { try { URL.revokeObjectURL(wallUrl); } catch (e) {} wallUrl = null; }
+    try { localStorage.removeItem('kalam.wall'); } catch (e) {}
+    idbDel().catch(function () {});
+    paintWallUI(null);
+    if (!silent) toast('رجعت خلفية الثيم.');
+  }
+
+  async function restoreWall() {
+    var tiny = null;
+    try { tiny = localStorage.getItem('kalam.wall'); } catch (e) {}
+    paintWallUI(tiny);
+    if (!tiny) return;
+    try {
+      var blob = await idbGet();
+      if (blob && blob.size) applyWall(blob, tiny);   // full-res replaces the placeholder
+    } catch (e) {}
+  }
+
+  async function pickWall(file) {
+    if (!file) return;
+    setBusy('كنوجد الخلفية…');
+    await nextFrame();
+    try {
+      var out = await fileToWall(file);
+      try { await idbPut(out.blob); } catch (e) { toast('ما قدرناش نخزنو الخلفية، غادي تبقى غير دابا.', true); }
+      applyWall(out.blob, out.tiny);
+      setBusy(null);
+      toast('الخلفية تبدلت.');
+    } catch (err) {
+      setBusy(null);
+      toast('ما قدرتش نقرا هاد الصورة.', true);
+      if (window.console) console.error(err);
+    }
+  }
+
+  /* ---------------- themes ---------------- */
+  function systemLight() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+  }
+  function resolveTheme(choice) {
+    if (choice === 'auto') return systemLight() ? 'day' : 'midnight';
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === choice) return choice;
+    return 'midnight';
+  }
+  function themeMeta(id) {
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i].meta;
+    return '#08090d';
+  }
+  function readWaveColors() {
+    var cs = getComputedStyle(document.documentElement);
+    var play = (cs.getPropertyValue('--wave-play') || '').trim();
+    var rest = (cs.getPropertyValue('--wave-rest') || '').trim();
+    state.wave = { play: play || 'rgba(167,139,250,.95)', rest: rest || 'rgba(255,255,255,.15)' };
+  }
+  function applyTheme(choice, save) {
+    state.theme = choice;
+    var id = resolveTheme(choice);
+    document.documentElement.setAttribute('data-theme', id);
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', themeMeta(id));
+    if (save !== false) { try { localStorage.setItem('kalam.theme', choice); } catch (e) {} }
+    readWaveColors();
+    $$('.th-chip').forEach(function (c) {
+      c.setAttribute('aria-pressed', c.getAttribute('data-theme-choice') === choice ? 'true' : 'false');
+    });
+    if (state.peaks) drawWave();
+  }
+  function buildThemePicker() {
+    var grid = $('#themeGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    THEMES.concat([AUTO_THEME]).forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'th-chip';
+      b.setAttribute('data-theme-choice', t.id);
+      b.setAttribute('aria-pressed', t.id === state.theme ? 'true' : 'false');
+      var prev = document.createElement('span');
+      prev.className = 'th-prev';
+      prev.style.backgroundImage = t.preview;
+      var cardMini = document.createElement('span');
+      cardMini.className = 'th-prev-card';
+      var dotMini = document.createElement('span');
+      dotMini.className = 'th-prev-dot';
+      dotMini.style.background = t.dot;
+      prev.appendChild(cardMini);
+      prev.appendChild(dotMini);
+      var nm = document.createElement('span');
+      nm.className = 'th-name';
+      nm.textContent = t.name;
+      b.appendChild(prev);
+      b.appendChild(nm);
+      b.addEventListener('click', function () {
+        applyTheme(t.id, true);
+        closeSheet();
+        toast('الثيم: ' + t.name);
+      });
+      grid.appendChild(b);
+    });
+  }
+  function openSheet() {
+    $('#themeSheet').hidden = false;
+    $('#themeBtn').setAttribute('aria-expanded', 'true');
+  }
+  function closeSheet() {
+    $('#themeSheet').hidden = true;
+    $('#themeBtn').setAttribute('aria-expanded', 'false');
+  }
+  function watchSystemTheme() {
+    if (!window.matchMedia) return;
+    var mq = window.matchMedia('(prefers-color-scheme: light)');
+    var handler = function () { if (state.theme === 'auto') applyTheme('auto', false); };
+    if (mq.addEventListener) mq.addEventListener('change', handler);
+    else if (mq.addListener) mq.addListener(handler);
   }
 
   /* ---------------- engine ---------------- */
@@ -494,6 +744,27 @@
 
     $('#playBtn').addEventListener('click', toggle);
 
+    $('#wallPickBtn').addEventListener('click', function () { $('#wallInput').click(); });
+    $('#wallInput').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (f) pickWall(f);
+    });
+    $('#wallResetBtn').addEventListener('click', function () { clearWall(false); });
+
+    $('#themeBtn').addEventListener('click', function (e) {
+      e.stopPropagation();
+      if ($('#themeSheet').hidden) openSheet(); else closeSheet();
+    });
+    document.addEventListener('click', function (e) {
+      if ($('#themeSheet').hidden) return;
+      if ($('#themeSheet').contains(e.target) || $('#themeBtn').contains(e.target)) return;
+      closeSheet();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !$('#themeSheet').hidden) closeSheet();
+    });
+
     var cv = $('#wave');
     cv.addEventListener('pointerdown', function (e) {
       var r = cv.getBoundingClientRect();
@@ -536,6 +807,13 @@
     setMode(state.params.mode);
     paintEngine();
 
+    var savedTheme = 'glass';
+    try { savedTheme = localStorage.getItem('kalam.theme') || 'glass'; } catch (e) {}
+    buildThemePicker();
+    applyTheme(savedTheme, false);
+    watchSystemTheme();
+    restoreWall();
+
     if (window.AI && window.AI.hasCache) {
       window.AI.hasCache().then(function (has) { if (has && state.ai.status === 'idle') aiSet('ready', ''); });
     }
@@ -548,7 +826,9 @@
   window.Kalam = {
     state: state, loadFile: loadFile, play: play, pause: pause, seekFrac: seekFrac,
     setMode: setMode, setParam: setParam, setEngine: setEngine, exportWav: exportWav,
-    aiDownload: aiDownload, aiRun: aiRun, position: position
+    aiDownload: aiDownload, aiRun: aiRun, position: position,
+    setTheme: applyTheme, themes: THEMES, resolvedTheme: function () { return resolveTheme(state.theme); },
+    pickWall: pickWall, clearWall: clearWall, hasWall: function () { return document.documentElement.getAttribute('data-wall') === 'custom'; }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
